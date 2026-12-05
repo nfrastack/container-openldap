@@ -33,6 +33,7 @@ ENABLE_READONLY_USER=${ENABLE_READONLY_USER:-"FALSE"}
 ENABLE_REPLICATION=${ENABLE_REPLICATION:-"FALSE"}
 ENABLE_TLS=${ENABLE_TLS:-"TRUE"}
 LOG_LEVEL=${LOG_LEVEL:-256}
+SLAPD_LOG_LEVEL=${SLAPD_LOG_LEVEL:-"${LOG_LEVEL}"}
 LOG_TYPE=${LOG_TYPE:-"FILE"}
 LOG_PATH=${LOG_PATH:-"/logs/"}
 LOG_FILE=${LOG_FILE:-"openldap.log"}
@@ -52,13 +53,13 @@ READONLY_USER_USER=${READONLY_USER_USER:-"readonly"}
 REPLICATION_SAFETY_CHECK=${REPLICATION_SAFETY_CHECK:-"TRUE"}
 SCHEMA_TYPE=${SCHEMA_TYPE:-"nis"}
 SLAPD_ARGS=${SLAPD_ARGS:-""}
-SLAPD_HOSTS=${SLAPD_HOSTS:-"ldap://$HOSTNAME ldaps://$HOSTNAME ldapi:///"}
+SLAPD_HOSTS=${SLAPD_HOSTS:-"ldap://0.0.0.0 ldaps://0.0.0.0 ldapi:///"}
 #
 TLS_CA_NAME=${TLS_CA_NAME:-"ldap-nfrastack"}
 TLS_CA_SUBJECT=${TLS_CA_SUBJECT:-"/C=XX/ST=LDAP/L=LDAP/O=LDAP/CN="}
 TLS_CA_CERT_SUBJECT=${TLS_CA_CERT_SUBJECT:-"${TLS_CA_SUBJECT}${TLS_CA_NAME}"}
-TLS_CA_CERT_FILE=${TLS_CA_CERT_FILE:-"${TLS_CA_NAME}.crt"}
-TLS_CA_KEY_FILE=${TLS_CA_KEY_FILE:-"${TLS_CA_NAME}.key"}
+TLS_CA_CERT_FILE=${TLS_CA_CERT_FILE:-"ca.pem"}
+TLS_CA_KEY_FILE=${TLS_CA_KEY_FILE:-"ca-key.pem"}
 TLS_CA_CERT_PATH=${TLS_CA_CERT_PATH:-"/certs/${TLS_CA_NAME}/"}
 #
 TLS_CIPHER_SUITE=${TLS_CIPHER_SUITE:-"HIGH:!aNULL:!MD5:!3DES:!RC4:!DES:!eNULL"}
@@ -78,7 +79,10 @@ TLS_VERIFY_CLIENT=${TLS_VERIFY_CLIENT:-"try"}
 ULIMIT_N=${ULIMIT_N:-"1024"}
 WAIT_FOR_REPLICAS=${WAIT_FOR_REPLICAS:-"FALSE"}
 
-first_start_done="/container/state/slapd-first-start-done"
-was_started_with_replication="${CONFIG_PATH%/}/container-openldap-was-started-with-replication"
-was_started_with_tls="${CONFIG_PATH%/}/container-openldap-was-started-with-tls"
-was_started_with_tls_enforce="${CONFIG_PATH%/}/container-openldap-was-started-with-tls-enforce"
+BASE_DN=${BASE_DN:-dc=${DOMAIN//./,dc=}}
+ROOT=${ROOT:-${DOMAIN%%.*}}
+WAS_STARTED_WITH_REPLICATION=${WAS_STARTED_WITH_REPLICATION:-"${CONFIG_PATH%/}/container-openldap-was-started-with-replication"}
+REPLICATION_HOSTS=${REPLICATION_HOSTS:-""}
+REPLICATION_CONFIG_SYNCPROV=${REPLICATION_CONFIG_SYNCPROV:-binddn="cn=config" bindmethod=simple credentials=${CONFIG_PASS} searchbase="cn=config" type=refreshAndPersist retry="5 5 60 +" timeout=1 filter="(!(objectclass=olcGlobal))"}
+REPLICATION_DB_SYNCPROV=${REPLICATION_DB_SYNCPROV:-binddn="cn=admin,${BASE_DN}" bindmethod=simple credentials=${ADMIN_PASS} searchbase="${BASE_DN}" type=refreshAndPersist interval=00:00:00:10 retry="5 5 60 +" timeout=1}
+PPOLICY_FORBIDDEN_CHARACTERS=${PPOLICY_FORBIDDEN_CHARACTERS:-<>?;.:/!§ù%*µ^¨£²&é~"#'{([-|è_\ç^à@)]=}

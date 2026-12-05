@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: © 2026 Nfrastack <code@nfrastack.com>
+#
+# SPDX-License-Identifier: MIT
+
+[service]
+manifest_version = 1
+command = /usr/sbin/saslauthd
+args = @/container/state/nfx/saslauthd.args
+user = root
+name = saslauthd
+version_from = exec:saslauthd -V
+version_match = ([0-9]+\.[0-9]+\.[0-9]+)
+
+[restart]
+restarts = 0
+forever = true
+fatal-exits =
+on-fatal-message = SASLAuthd stopped unexpectedly
+
+[log]
+type = ${SASLAUTHD_LOG_TYPE,,}
+path = ${SASLAUTHD_LOG_PATH%/}/${SASLAUTHD_LOG_FILE}
+prefix = [saslauthd]

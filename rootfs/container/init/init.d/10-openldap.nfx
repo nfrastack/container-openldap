@@ -1,0 +1,172 @@
+# SPDX-FileCopyrightText: © 2026 Nfrastack <code@nfrastack.com>
+#
+# SPDX-License-Identifier: MIT
+
+[init]
+name = 10-openldap
+manifest_version = 1
+run = sequential
+
+[step.openldap-dirs]
+op = call
+func = openldap_dirs
+on-fail = exit
+
+[step.openldap-config]
+op = call
+func = openldap_config
+on-fail = exit
+
+[step.openldap-clean]
+op = call
+func = openldap_clean
+on-fail = warn
+
+[step.openldap-mkdir]
+op = call
+func = openldap_mkdir
+on-fail = exit
+
+[step.openldap-import]
+op = call
+func = openldap_import
+on-fail = exit
+
+[step.openldap-client-conf]
+op = call
+func = openldap_client_conf
+on-fail = warn
+
+[step.openldap-client-tls]
+[if:ENABLE_TLS=true]
+op = call
+func = openldap_client_tls
+on-fail = warn
+
+[step.openldap-client-ldaprc]
+[if:ENABLE_TLS=true]
+op = call
+func = openldap_client_ldaprc
+on-fail = warn
+
+[step.openldap-client-links]
+op = call
+func = openldap_client_links
+on-fail = warn
+
+[step.openldap-client-home]
+[if:ENABLE_TLS=true]
+[if:HOME!=]
+op = call
+func = openldap_client_home
+on-fail = warn
+
+[step.openldap-certificates]
+[if:TLS_CREATE_SELFSIGNED=true]
+op = call
+func = openldap_certificates
+on-fail = warn
+
+[step.openldap-ppolicy-modules]
+op = call
+func = openldap_ppolicy_modules
+on-fail = warn
+
+[step.openldap-temp-start]
+op = call
+func = openldap_temp_start
+on-fail = warn
+
+[step.openldap-temp-wait]
+op = call
+func = openldap_temp_wait
+on-fail = warn
+
+[step.openldap-schema-core-capture]
+op = call
+func = openldap_schema_core_capture
+on-fail = warn
+
+[step.openldap-schema-core-write]
+op = call
+func = openldap_schema_core_write
+on-fail = warn
+
+[step.openldap-schema-cosine-capture]
+op = call
+func = openldap_schema_cosine_capture
+on-fail = warn
+
+[step.openldap-schema-cosine-write]
+op = call
+func = openldap_schema_cosine_write
+on-fail = warn
+
+[step.openldap-schema-inetorgperson-capture]
+op = call
+func = openldap_schema_inetorgperson_capture
+on-fail = warn
+
+[step.openldap-schema-inetorgperson-write]
+op = call
+func = openldap_schema_inetorgperson_write
+on-fail = warn
+
+[step.openldap-schema-import-generated]
+op = call
+func = openldap_schema_import_generated
+on-fail = warn
+
+[step.openldap-schema-import]
+op = call
+func = openldap_schema_import
+on-fail = warn
+
+[step.openldap-schema-import-rfc2307bis]
+op = call
+func = openldap_schema_import_rfc2307bis
+on-fail = warn
+
+[step.openldap-config-ldif]
+op = call
+func = openldap_config_ldif
+on-fail = warn
+
+[step.openldap-temp-stop]
+op = call
+func = openldap_temp_stop
+on-fail = warn
+
+[step.openldap-base-entries]
+op = call
+func = openldap_base_entries
+on-fail = warn
+
+[step.openldap-replication-temp-start]
+[if:ENABLE_REPLICATION=true]
+op = call
+func = openldap_temp_start
+on-fail = warn
+
+[step.openldap-replication-temp-wait]
+[if:ENABLE_REPLICATION=true]
+op = call
+func = openldap_temp_wait
+on-fail = warn
+
+[step.openldap-replication]
+[if:ENABLE_REPLICATION=true]
+op = call
+func = openldap_replication
+on-fail = warn
+
+[step.openldap-replication-temp-stop]
+[if:ENABLE_REPLICATION=true]
+op = call
+func = openldap_temp_stop
+on-fail = warn
+
+[step.openldap-backup-cron]
+op = call
+func = openldap_backup_cron
+

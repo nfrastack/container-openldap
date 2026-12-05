@@ -1,10 +1,6 @@
-#!/command/with-contenv bash
+#!/usr/local/bin/nfx
 # SPDX-FileCopyrightText: © 2026 Nfrastack <code@nfrastack.com>
 #
 # SPDX-License-Identifier: MIT
 
-source /container/base/functions/container/init
-prepare_service 10-openldap
-
-echo '** Performing Manual Backup'
-/container/run/available/20-openldap-backup/run NOW
+init --manifest /container/init/openldap-backup/10-backup.nfx

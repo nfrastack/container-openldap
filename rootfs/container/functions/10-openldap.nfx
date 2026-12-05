@@ -1,0 +1,644 @@
+# SPDX-FileCopyrightText: © 2026 Nfrastack <code@nfrastack.com>
+#
+# SPDX-License-Identifier: MIT
+
+[func.openldap_dirs]
+[func.openldap_dirs.body.uid]
+op = exec
+command = id -u
+capture = OPENLDAP_UID
+on-fail = exit
+
+[func.openldap_dirs.body.main]
+op = create_folder
+path = ${CONFIG_PATH},${DB_PATH},${LOG_PATH},/run/openldap
+owner = ldap:ldap
+mode = 755
+on-fail = exit
+
+[func.openldap_dirs.body.args-dir]
+op = create_folder
+path = /container/state/nfx
+owner = root:root
+mode = 755
+on-fail = warn
+
+[func.openldap_dirs.body.args]
+[if:ENABLE_REPLICATION!=true]
+op = write_file
+file = /container/state/nfx/slapd.args
+owner = root:root
+mode = 0600
+text = -F
+text = ${CONFIG_PATH}slapd.d
+text = -h
+text = ${SLAPD_HOSTS}
+text = -d
+text = ${SLAPD_LOG_LEVEL}
+on-fail = warn
+
+[func.openldap_dirs.body.args-replication]
+[if:ENABLE_REPLICATION=true]
+op = write_file
+file = /container/state/nfx/slapd.args
+owner = root:root
+mode = 0600
+text = -F
+text = ${CONFIG_PATH}slapd.d
+text = -h
+text = ldap://${HOSTNAME} ldaps://0.0.0.0 ldapi:///
+text = -d
+text = ${SLAPD_LOG_LEVEL}
+on-fail = warn
+
+
+[func.openldap_dirs.body.args-user]
+[if:OPENLDAP_UID=0]
+op = write_file
+file = /container/state/nfx/slapd.args
+append = true
+text = -u
+text = ldap
+on-fail = warn
+
+[func.openldap_config]
+[func.openldap_config.body.main]
+[if:ENABLE_REPLICATION!=true]
+op = write_file
+file = ${CONFIG_PATH%/}/slapd.ldif
+owner = ldap:ldap
+mode = 0600
+text = dn: cn=config
+text = objectClass: olcGlobal
+text = cn: config
+text = olcPidFile: /run/openldap/slapd.pid
+text = olcArgsFile: /run/openldap/slapd.args
+text = olcDisallows: bind_anon
+text =
+text = dn: cn=module,cn=config
+text = objectClass: olcModuleList
+text = cn: module
+text = olcModulepath: /usr/lib/openldap
+text = olcModuleload: back_mdb.so
+text =
+text = dn: cn=schema,cn=config
+text = objectClass: olcSchemaConfig
+text = cn: schema
+text =
+text = dn: olcDatabase=frontend,cn=config
+text = objectClass: olcDatabaseConfig
+text = objectClass: olcFrontendConfig
+text = olcDatabase: frontend
+text = olcAccess: to dn.base="" by * read
+text = olcAccess: to dn.base="cn=Subschema" by * read
+text = olcAccess: to * by self write by users read by anonymous auth
+text = olcRequires: authc
+text =
+text = dn: olcDatabase=config,cn=config
+text = objectClass: olcDatabaseConfig
+text = olcDatabase: config
+text = olcRootPW: ${CONFIG_PASS:ssha}
+text = olcAccess: to * by dn.exact="gidNumber=0+uidNumber=0,cn=peercred,cn=external,cn=auth" manage by * break
+text =
+text = dn: olcDatabase=mdb,cn=config
+text = objectClass: olcDatabaseConfig
+text = objectClass: olcMdbConfig
+text = olcDatabase: mdb
+text = olcSuffix: ${BASE_DN}
+text = olcDbMaxSize: 1073741824
+text = olcDbDirectory: ${DB_PATH}
+text = olcRootDN: cn=admin,${BASE_DN}
+text = olcRootPW: ${ADMIN_PASS:ssha}
+text = olcDbIndex: objectClass eq
+text =
+text = dn: olcDatabase=Monitor,cn=config
+text = objectClass: olcDatabaseConfig
+text = objectClass: olcMonitorConfig
+text = olcDatabase: Monitor
+text = olcAccess: to dn.subtree="cn=Monitor" by dn.exact="cn=admin,${BASE_DN}" write by users read by * none
+on-fail = exit
+
+[func.openldap_config.body.main-replication]
+[if:ENABLE_REPLICATION=true]
+op = write_file
+file = ${CONFIG_PATH%/}/slapd.ldif
+owner = ldap:ldap
+mode = 0600
+text = dn: cn=config
+text = objectClass: olcGlobal
+text = cn: config
+text = olcPidFile: /run/openldap/slapd.pid
+text = olcArgsFile: /run/openldap/slapd.args
+text = olcDisallows: bind_anon
+text =
+text = dn: cn=module,cn=config
+text = objectClass: olcModuleList
+text = cn: module
+text = olcModulepath: /usr/lib/openldap
+text = olcModuleload: back_mdb.so
+text = olcModuleload: syncprov.so
+text =
+text = dn: cn=schema,cn=config
+text = objectClass: olcSchemaConfig
+text = cn: schema
+text =
+text = dn: olcDatabase=frontend,cn=config
+text = objectClass: olcDatabaseConfig
+text = objectClass: olcFrontendConfig
+text = olcDatabase: frontend
+text = olcAccess: to dn.base="" by * read
+text = olcAccess: to dn.base="cn=Subschema" by * read
+text = olcAccess: to * by self write by users read by anonymous auth
+text = olcRequires: authc
+text =
+text = dn: olcDatabase=config,cn=config
+text = objectClass: olcDatabaseConfig
+text = olcDatabase: config
+text = olcRootPW: ${CONFIG_PASS:ssha}
+text = olcAccess: to * by dn.exact="gidNumber=0+uidNumber=0,cn=peercred,cn=external,cn=auth" manage by * break
+text =
+text = dn: olcDatabase=mdb,cn=config
+text = objectClass: olcDatabaseConfig
+text = objectClass: olcMdbConfig
+text = olcDatabase: mdb
+text = olcSuffix: ${BASE_DN}
+text = olcDbMaxSize: 1073741824
+text = olcDbDirectory: ${DB_PATH}
+text = olcRootDN: cn=admin,${BASE_DN}
+text = olcRootPW: ${ADMIN_PASS:ssha}
+text = olcDbIndex: objectClass eq
+text =
+text = dn: olcDatabase=Monitor,cn=config
+text = objectClass: olcDatabaseConfig
+text = objectClass: olcMonitorConfig
+text = olcDatabase: Monitor
+text = olcAccess: to dn.subtree="cn=Monitor" by dn.exact="cn=admin,${BASE_DN}" write by users read by * none
+on-fail = exit
+
+[func.openldap_clean]
+[func.openldap_clean.body.main]
+op = exec
+run-as = ldap:ldap
+command = rm -rf ${CONFIG_PATH}slapd.d
+on-fail = exit
+
+[func.openldap_mkdir]
+[func.openldap_mkdir.body.main]
+op = create_folder
+path = ${CONFIG_PATH}slapd.d
+owner = ldap:ldap
+mode = 755
+on-fail = exit
+
+[func.openldap_client_conf]
+[func.openldap_client_conf.body.main]
+op = write_file
+file = /container/data/openldap/ldap.conf
+owner = ldap:ldap
+mode = 0600
+text = BASE ${BASE_DN}
+text = URI  ldap://${HOSTNAME}
+on-fail = warn
+
+[func.openldap_client_tls]
+[func.openldap_client_tls.body.main]
+op = write_file
+file = /container/data/openldap/ldap.conf
+owner = ldap:ldap
+append = true
+text = TLS_CACERT ${TLS_CA_CERT_PATH%/}/${TLS_CA_CERT_FILE}
+text = TLS_REQCERT ${TLS_VERIFY_CLIENT}
+on-fail = warn
+
+[func.openldap_client_ldaprc]
+[func.openldap_client_ldaprc.body.main]
+op = write_file
+file = /container/data/openldap/.ldaprc
+owner = ldap:ldap
+mode = 0600
+text = TLS_CERT ${TLS_CERT_PATH%/}/${TLS_CERT_FILE}
+text = TLS_KEY ${TLS_KEY_PATH%/}/${TLS_KEY_FILE}
+on-fail = warn
+
+[func.openldap_client_links]
+[func.openldap_client_links.body.main]
+op = symlink
+src = /container/data/openldap/ldap.conf
+dest = ${CONFIG_PATH%/}/ldap.conf
+on-fail = warn
+
+[func.openldap_client_home]
+[func.openldap_client_home.body.main]
+op = symlink
+src = /container/data/openldap/.ldaprc
+dest = ${HOME}/.ldaprc
+on-fail = warn
+
+[func.openldap_import]
+[func.openldap_import.body.main]
+op = exec
+run-as = ldap:ldap
+command = slapadd -F ${CONFIG_PATH}slapd.d -n 0 -l ${CONFIG_PATH}slapd.ldif
+on-fail = exit
+
+[func.openldap_backup_cron]
+[func.openldap_backup_cron.body.write]
+[if:ENABLE_BACKUP=true]
+op = write_file
+file = /container/cron/openldap_backup
+owner = root:root
+mode = 0644
+text = ${BACKUP_BEGIN#??} ${BACKUP_BEGIN%??} * * * nfx init --manifest /container/init/openldap-backup/10-backup.nfx
+on-fail = warn
+
+[func.openldap_certificates]
+[func.openldap_certificates.body.dirs]
+op = create_folder
+path = ${TLS_CA_CERT_PATH},${TLS_CERT_PATH},${TLS_KEY_PATH}
+owner = ldap:ldap
+mode = 700
+on-fail = warn
+
+[func.openldap_certificates.body.ca]
+[if:file:${TLS_CA_CERT_PATH%/}/${TLS_CA_CERT_FILE}=missing]
+op = exec
+command = nfx cert ca --cn ${TLS_CA_NAME} --days 3650 --out-dir ${TLS_CA_CERT_PATH}
+timeout = 300s
+on-fail = exit
+
+[func.openldap_certificates.body.server]
+[if:file:${TLS_CERT_PATH%/}/${TLS_CERT_FILE}=missing]
+op = exec
+command = nfx cert issue --ca-dir ${TLS_CA_CERT_PATH} --cn ${DOMAIN} --kind server --days 3650 --out-dir ${TLS_CERT_PATH}
+timeout = 300s
+on-fail = exit
+
+[func.openldap_certificates.body.owner]
+op = exec
+command = chown -R ldap:ldap ${TLS_CA_CERT_PATH} ${TLS_CERT_PATH} ${TLS_KEY_PATH}
+timeout = 120s
+on-fail = warn
+
+[func.openldap_base_entries]
+[func.openldap_base_entries.body.dir]
+op = create_folder
+path = /run/openldap
+owner = ldap:ldap
+mode = 755
+on-fail = warn
+
+[func.openldap_base_entries.body.ldif]
+op = write_file
+file = /run/openldap/base.ldif
+owner = ldap:ldap
+text = dn: ${BASE_DN}
+text = objectClass: top
+text = objectClass: dcObject
+text = objectClass: organization
+text = dc: ${ROOT}
+text = o: ${ROOT}
+text =
+text = dn: cn=admin,${BASE_DN}
+text = objectClass: simpleSecurityObject
+text = objectClass: organizationalRole
+text = cn: admin
+text = description: LDAP administrator
+text = userPassword: ${ADMIN_PASS:ssha}
+on-fail = warn
+
+[func.openldap_base_entries.body.add]
+[if:file:${DB_PATH%/}/data.mdb=missing]
+op = exec
+run-as = ldap:ldap
+command = slapadd -F ${CONFIG_PATH}slapd.d -n 1 -l /run/openldap/base.ldif
+timeout = 120s
+on-fail = warn
+
+[func.openldap_schema_core_capture]
+[func.openldap_schema_core_capture.body.main]
+op = exec
+command = schema2ldif /etc/openldap/schema/core.schema
+capture = schema_core
+timeout = 60s
+on-fail = warn
+
+[func.openldap_schema_core_write]
+[func.openldap_schema_core_write.body.main]
+op = write_file
+file = /run/openldap/schema-core.ldif
+owner = ldap:ldap
+mode = 0644
+text = ${schema_core}
+on-fail = warn
+
+[func.openldap_schema_cosine_capture]
+[func.openldap_schema_cosine_capture.body.main]
+op = exec
+command = schema2ldif /etc/openldap/schema/cosine.schema
+capture = schema_cosine
+timeout = 60s
+on-fail = warn
+
+[func.openldap_schema_cosine_write]
+[func.openldap_schema_cosine_write.body.main]
+op = write_file
+file = /run/openldap/schema-cosine.ldif
+owner = ldap:ldap
+mode = 0644
+text = ${schema_cosine}
+on-fail = warn
+
+[func.openldap_schema_inetorgperson_capture]
+[func.openldap_schema_inetorgperson_capture.body.main]
+op = exec
+command = schema2ldif /etc/openldap/schema/inetorgperson.schema
+capture = schema_inetorgperson
+timeout = 60s
+on-fail = warn
+
+[func.openldap_schema_inetorgperson_write]
+[func.openldap_schema_inetorgperson_write.body.main]
+op = write_file
+file = /run/openldap/schema-inetorgperson.ldif
+owner = ldap:ldap
+mode = 0644
+text = ${schema_inetorgperson}
+on-fail = warn
+
+[func.openldap_temp_start]
+[func.openldap_temp_start.body.start]
+[if:OPENLDAP_UID=0]
+op = exec
+run-as = ldap:ldap
+background = true
+command = slapd -F ${CONFIG_PATH}slapd.d -h "ldap://${HOSTNAME} ldapi://%2Frun%2Fopenldap%2Fldapi" -u ldap -g ldap
+timeout = 30s
+on-fail = exit
+
+[func.openldap_temp_start.body.start-rootless]
+[if:OPENLDAP_UID!=0]
+op = exec
+run-as = ldap:ldap
+background = true
+command = slapd -F ${CONFIG_PATH}slapd.d -h "ldap://${HOSTNAME} ldapi://%2Frun%2Fopenldap%2Fldapi"
+timeout = 30s
+on-fail = exit
+
+[func.openldap_temp_wait]
+[func.openldap_temp_wait.body.wait]
+op = wait
+type = socket
+path = /run/openldap/ldapi
+timeout = 60s
+on-fail = exit
+
+[func.openldap_temp_stop]
+[func.openldap_temp_stop.body.stop]
+op = stop
+target = background
+timeout = 30s
+on-fail = warn
+
+[func.openldap_temp_stop.body.kill]
+op = exec
+command = pkill -9 slapd
+on-fail = warn
+
+[func.openldap_schema_import_generated]
+[func.openldap_schema_import_generated.body.loop]
+op = lоop
+from = files:/run/openldap/schema-*.ldif
+item = SCHEMA_FILE
+[func.openldap_schema_import_generated.body.loop.body.apply]
+op = exec
+command = ldapadd -Y EXTERNAL -Q -H ldapi://%2Frun%2Fopenldap%2Fldapi -f ${SCHEMA_FILE}
+timeout = 120s
+on-fail = warn
+
+[func.openldap_schema_import]
+[func.openldap_schema_import.body.loop]
+op = lоop
+from = files:/container/data/openldap/config/bootstrap/schema/*.ldif
+item = SCHEMA_FILE
+[func.openldap_schema_import.body.loop.body.apply]
+op = exec
+command = ldapadd -Y EXTERNAL -Q -H ldapi://%2Frun%2Fopenldap%2Fldapi -f ${SCHEMA_FILE}
+timeout = 120s
+on-fail = warn
+
+[func.openldap_schema_import_rfc2307bis]
+[func.openldap_schema_import_rfc2307bis.body.loop]
+op = lоop
+from = files:/container/data/openldap/config/bootstrap/schema/rfc2307bis/*.ldif
+item = SCHEMA_FILE
+[func.openldap_schema_import_rfc2307bis.body.loop.body.apply]
+op = exec
+command = ldapadd -Y EXTERNAL -Q -H ldapi://%2Frun%2Fopenldap%2Fldapi -f ${SCHEMA_FILE}
+timeout = 120s
+on-fail = warn
+
+[func.openldap_config_ldif]
+[func.openldap_config_ldif.body.loop]
+op = lоop
+from = files:/container/data/openldap/config/bootstrap/ldif/*.ldif
+item = LDIF_FILE
+[func.openldap_config_ldif.body.loop.body.render]
+op = render_template
+src = ${LDIF_FILE}
+dest = /run/openldap/ldif-rendered.ldif
+vars = BASE_DN
+[func.openldap_config_ldif.body.loop.body.apply]
+op = exec
+command = ldapmodify -c -Y EXTERNAL -Q -H ldapi://%2Frun%2Fopenldap%2Fldapi -f /run/openldap/ldif-rendered.ldif
+timeout = 120s
+on-fail = warn
+
+[func.openldap_ppolicy_modules]
+[func.openldap_ppolicy_modules.body.check-password]
+[if:ENABLE_PPOLICY=true]
+op = call
+func = openldap_ppolicy_check_password
+[func.openldap_ppolicy_modules.body.ppm]
+[if:ENABLE_PPOLICY=true]
+op = call
+func = openldap_ppolicy_ppm
+
+[func.openldap_ppolicy_check_password]
+[func.openldap_ppolicy_check_password.body.write]
+[if:file:${CONFIG_PATH%/}/check_password.conf=missing]
+op = write_file
+file = ${CONFIG_PATH%/}/check_password.conf
+owner = ldap:ldap
+mode = 0644
+text = min_points ${PPOLICY_MIN_POINTS}
+text = min_upper ${PPOLICY_MIN_UPPER}
+text = min_lower ${PPOLICY_MIN_LOWER}
+text = min_digit ${PPOLICY_MIN_DIGIT}
+text = min_punct ${PPOLICY_MIN_PUNCT}
+text = max_consecutive_per_class ${PPOLICY_MAX_CONSEC}
+on-fail = warn
+
+[func.openldap_ppolicy_ppm]
+[func.openldap_ppolicy_ppm.body.write]
+[if:file:${CONFIG_PATH%/}/ppm.conf=missing]
+op = write_file
+file = ${CONFIG_PATH%/}/ppm.conf
+owner = ldap:ldap
+mode = 0644
+text = minQuality ${PPOLICY_MIN_POINTS}
+text = maxLength ${PPOLICY_MAX_LENGTH}
+text = checkRDN ${PPOLICY_CHECK_RDN}
+text = forbiddenChars ${PPOLICY_FORBIDDEN_CHARACTERS}
+text = maxConsecutivePerClass ${PPOLICY_MAX_CONSEC}
+text = useCracklib ${PPOLICY_USE_CRACKLIB}
+text = cracklibDict /usr/share/dict/pw_dict
+text = class-upperCase ABCDEFGHIJKLMNOPQRSTUVWXYZ ${PPOLICY_MIN_UPPER} 1
+text = class-lowerCase abcdefghijklmnopqrstuvwxyz ${PPOLICY_MIN_LOWER} 1
+text = class-digit 0123456789 ${PPOLICY_MIN_DIGIT} 1
+text = class-special <>,?;.:/!§ù%*µ^¨$$£²&é~"#'{([-|è`_\\ç^à@)]°=}+ ${PPOLICY_MIN_PUNCT} 1
+on-fail = warn
+
+[func.openldap_replication_disable]
+
+[func.openldap_replication_disable.body.apply]
+op = exec
+command = ldapmodify -c -Y EXTERNAL -Q -H ldapi://%2Frun%2Fopenldap%2Fldapi -f /container/data/openldap/config/replication/replication-disable.ldif
+quiet = true
+on-fail = warn
+
+[func.openldap_replication_disable.body.marker]
+op = exec
+command = rm -f ${WAS_STARTED_WITH_REPLICATION}
+on-fail = warn
+
+[func.openldap_replication]
+
+[func.openldap_replication.body.disable]
+op = call
+func = openldap_replication_disable
+
+[func.openldap_replication.body.require-hosts]
+[if:ENABLE_REPLICATION=true]
+op = require
+var = REPLICATION_HOSTS
+message = ENABLE_REPLICATION is true but REPLICATION_HOSTS is empty (space-separated ldap:// URLs required)
+on-fail = exit
+
+[func.openldap_replication.body.head]
+[if:ENABLE_REPLICATION=true]
+op = write_file
+file = /run/openldap/replication-enable.ldif
+owner = ldap:ldap
+mode = 0644
+text = # Set server ID
+text = dn: cn=config
+text = changeType: modify
+text = add: olcServerID
+on-fail = warn
+
+[func.openldap_replication.body.serverids]
+[if:ENABLE_REPLICATION=true]
+op = loop
+from = list:${REPLICATION_HOSTS}
+item = REPLHOST
+[func.openldap_replication.body.serverids.body.append]
+op = write_file
+file = /run/openldap/replication-enable.ldif
+owner = ldap:ldap
+append = true
+text = olcServerID: ${REPLHOST.INDEX} ${REPLHOST}
+on-fail = warn
+
+[func.openldap_replication.body.config-static]
+[if:ENABLE_REPLICATION=true]
+op = write_file
+file = /run/openldap/replication-enable.ldif
+owner = ldap:ldap
+append = true
+text =
+text = # Add syncprov on config
+text = dn: olcOverlay=syncprov,olcDatabase={0}config,cn=config
+text = changetype: add
+text = objectClass: olcOverlayConfig
+text = objectClass: olcSyncProvConfig
+text = olcOverlay: syncprov
+text =
+text = # Add sync replication on config
+text = dn: olcDatabase={0}config,cn=config
+text = changetype: modify
+text = add: olcSyncRepl
+on-fail = warn
+
+[func.openldap_replication.body.config-repl]
+[if:ENABLE_REPLICATION=true]
+op = loop
+from = list:${REPLICATION_HOSTS}
+item = REPLHOST
+[func.openldap_replication.body.config-repl.body.append]
+op = write_file
+file = /run/openldap/replication-enable.ldif
+owner = ldap:ldap
+append = true
+text = olcSyncRepl: rid=00${REPLHOST.INDEX} provider=${REPLHOST} ${REPLICATION_CONFIG_SYNCPROV}
+on-fail = warn
+
+[func.openldap_replication.body.db-static]
+[if:ENABLE_REPLICATION=true]
+op = write_file
+file = /run/openldap/replication-enable.ldif
+owner = ldap:ldap
+append = true
+text = -
+text = add: olcMultiProvider
+text = olcMultiProvider: TRUE
+text =
+text = # Add syncprov on backend
+text = dn: olcOverlay=syncprov,olcDatabase={1}mdb,cn=config
+text = changetype: add
+text = objectClass: olcOverlayConfig
+text = objectClass: olcSyncProvConfig
+text = olcOverlay: syncprov
+text =
+text = # Add sync replication on backend
+text = dn: olcDatabase={1}mdb,cn=config
+text = changetype: modify
+text = add: olcSyncRepl
+on-fail = warn
+
+[func.openldap_replication.body.db-repl]
+[if:ENABLE_REPLICATION=true]
+op = loop
+from = list:${REPLICATION_HOSTS}
+item = REPLHOST
+[func.openldap_replication.body.db-repl.body.append]
+op = write_file
+file = /run/openldap/replication-enable.ldif
+owner = ldap:ldap
+append = true
+text = olcSyncRepl: rid=10${REPLHOST.INDEX} provider=${REPLHOST} ${REPLICATION_DB_SYNCPROV}
+on-fail = warn
+
+[func.openldap_replication.body.db-end]
+[if:ENABLE_REPLICATION=true]
+op = write_file
+file = /run/openldap/replication-enable.ldif
+owner = ldap:ldap
+append = true
+text = -
+text = add: olcMultiProvider
+text = olcMultiProvider: TRUE
+on-fail = warn
+
+[func.openldap_replication.body.apply]
+[if:ENABLE_REPLICATION=true]
+op = exec
+command = ldapmodify -c -Y EXTERNAL -Q -H ldapi://%2Frun%2Fopenldap%2Fldapi -f /run/openldap/replication-enable.ldif
+quiet = true
+on-fail = exit
+
+[func.openldap_replication.body.marker]
+[if:ENABLE_REPLICATION=true]
+op = write_file
+file = ${WAS_STARTED_WITH_REPLICATION}
+text = export PREVIOUS_HOSTNAME=${HOSTNAME}
+on-fail = warn

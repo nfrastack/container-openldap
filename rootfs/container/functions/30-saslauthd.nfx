@@ -1,0 +1,212 @@
+# SPDX-FileCopyrightText: © 2026 Nfrastack <code@nfrastack.com>
+#
+# SPDX-License-Identifier: MIT
+
+[func.saslauthd_bootstrap_filesystem]
+
+[func.saslauthd_bootstrap_filesystem.body.link-rm]
+[if:${SASLAUTHD_CONFIG_PATH%/}!=/etc/sasl2]
+op = exec
+command = rm -rf /etc/sasl2
+on-fail = warn
+
+[func.saslauthd_bootstrap_filesystem.body.link]
+[if:${SASLAUTHD_CONFIG_PATH%/}!=/etc/sasl2]
+op = symlink
+src = ${SASLAUTHD_CONFIG_PATH%/}
+dest = /etc/sasl2
+on-fail = warn
+
+[func.saslauthd_bootstrap_filesystem.body.config-dir]
+op = create_folder
+path = ${SASLAUTHD_CONFIG_PATH}
+owner = root:ldap
+mode = 750
+on-fail = exit
+
+[func.saslauthd_bootstrap_filesystem.body.log-dir-file]
+[if:${SASLAUTHD_LOG_TYPE,,}=file]
+op = create_folder
+path = ${SASLAUTHD_LOG_PATH}
+owner = root:ldap
+mode = 750
+on-fail = warn
+
+[func.saslauthd_bootstrap_filesystem.body.log-dir-both]
+[if:${SASLAUTHD_LOG_TYPE,,}=both]
+op = create_folder
+path = ${SASLAUTHD_LOG_PATH}
+owner = root:ldap
+mode = 750
+on-fail = warn
+
+[func.saslauthd_bootstrap_filesystem.body.log-file-file]
+[if:${SASLAUTHD_LOG_TYPE,,}=file]
+op = touch
+file = ${SASLAUTHD_LOG_PATH%/}/${SASLAUTHD_LOG_FILE}
+owner = root:ldap
+on-fail = warn
+
+[func.saslauthd_bootstrap_filesystem.body.log-file-both]
+[if:${SASLAUTHD_LOG_TYPE,,}=both]
+op = touch
+file = ${SASLAUTHD_LOG_PATH%/}/${SASLAUTHD_LOG_FILE}
+owner = root:ldap
+on-fail = warn
+
+[func.saslauthd_bootstrap_filesystem.body.logrotate-file]
+[if:${SASLAUTHD_LOG_TYPE,,}=file]
+op = exec
+command = nfx log rotate --register --name saslauthd --path ${SASLAUTHD_LOG_PATH%/}/${SASLAUTHD_LOG_FILE} --user root --group ldap
+timeout = 30s
+on-fail = warn
+
+[func.saslauthd_bootstrap_filesystem.body.logrotate-both]
+[if:${SASLAUTHD_LOG_TYPE,,}=both]
+op = exec
+command = nfx log rotate --register --name saslauthd --path ${SASLAUTHD_LOG_PATH%/}/${SASLAUTHD_LOG_FILE} --user root --group ldap
+timeout = 30s
+on-fail = warn
+
+[func.saslauthd_bootstrap_filesystem.body.pam-dir]
+op = create_folder
+path = ${SASLAUTHD_PAM_CONFIG_PATH}
+owner = root:root
+mode = 750
+on-fail = warn
+
+[func.saslauthd_bootstrap_filesystem.body.run-dir]
+op = create_folder
+path = ${SASLAUTHD_RUN_PATH}
+owner = root:ldap
+mode = 750
+on-fail = exit
+
+[func.saslauthd_bootstrap_filesystem.body.args-dir]
+op = create_folder
+path = /container/state/nfx
+owner = root:root
+mode = 755
+on-fail = warn
+
+[func.saslauthd_bootstrap_filesystem.body.args]
+op = write_file
+file = /container/state/nfx/saslauthd.args
+owner = root:root
+mode = 0600
+text = -m
+text = ${SASLAUTHD_RUN_PATH%/}
+text = -a
+text = ${SASLAUTHD_SLAPD_TYPE}
+text = -n
+text = ${SASLAUTHD_PROCESSES}
+text = -d
+on-fail = warn
+
+[func.saslauthd_bootstrap_filesystem.body.args-cache]
+[if:SASLAUTHD_ENABLE_CREDENTIAL_CACHE=true]
+op = write_file
+file = /container/state/nfx/saslauthd.args
+append = true
+text = -c
+on-fail = warn
+
+[func.saslauthd_bootstrap_filesystem.body.args-cache-size-flag]
+[if:SASLAUTHD_ENABLE_CREDENTIAL_CACHE=true]
+[if:SASLAUTHD_CREDENTIAL_CACHE_SIZE!=]
+op = write_file
+file = /container/state/nfx/saslauthd.args
+append = true
+text = -s
+on-fail = warn
+
+[func.saslauthd_bootstrap_filesystem.body.args-cache-size]
+[if:SASLAUTHD_ENABLE_CREDENTIAL_CACHE=true]
+[if:SASLAUTHD_CREDENTIAL_CACHE_SIZE!=]
+op = write_file
+file = /container/state/nfx/saslauthd.args
+append = true
+text = ${SASLAUTHD_CREDENTIAL_CACHE_SIZE}
+on-fail = warn
+
+[func.saslauthd_bootstrap_filesystem.body.args-cache-timeout-flag]
+[if:SASLAUTHD_ENABLE_CREDENTIAL_CACHE=true]
+[if:SASLAUTHD_CREDENTIAL_CACHE_TIMEOUT!=]
+op = write_file
+file = /container/state/nfx/saslauthd.args
+append = true
+text = -t
+on-fail = warn
+
+[func.saslauthd_bootstrap_filesystem.body.args-cache-timeout]
+[if:SASLAUTHD_ENABLE_CREDENTIAL_CACHE=true]
+[if:SASLAUTHD_CREDENTIAL_CACHE_TIMEOUT!=]
+op = write_file
+file = /container/state/nfx/saslauthd.args
+append = true
+text = ${SASLAUTHD_CREDENTIAL_CACHE_TIMEOUT}
+on-fail = warn
+
+[func.saslauthd_bootstrap_filesystem.body.args-locking]
+[if:SASLAUTHD_ENABLE_ACCEPT_LOCKING=true]
+op = write_file
+file = /container/state/nfx/saslauthd.args
+append = true
+text = -l
+on-fail = warn
+
+[func.saslauthd_bootstrap_filesystem.body.args-realm]
+[if:SASLAUTHD_COMBINE_REALM=true]
+op = write_file
+file = /container/state/nfx/saslauthd.args
+append = true
+text = -r
+on-fail = warn
+
+[func.saslauthd_bootstrap_filesystem.body.args-extra]
+op = loop
+from = list:${SASLAUTHD_EXTRA_ARGS}
+item = EXTRA_ARG
+[func.saslauthd_bootstrap_filesystem.body.args-extra.body.append]
+op = write_file
+file = /container/state/nfx/saslauthd.args
+append = true
+text = ${EXTRA_ARG}
+on-fail = warn
+
+[func.saslauthd_configure_daemon]
+
+[func.saslauthd_configure_daemon.body.write]
+[if:SASLAUTHD_AUTO_CONFIGURE=true]
+op = write_file
+file = ${SASLAUTHD_CONFIG_PATH%/}/${SASLAUTHD_SLAPD_CONFIG_FILE}
+owner = root:ldap
+mode = 0640
+text = pwcheck_method: saslauthd
+text = saslauthd_path: ${SASLAUTHD_RUN_PATH}/mux
+text = mech_list: ${SASLAUTHD_MECH_LIST}
+on-fail = warn
+
+[func.saslauthd_configure_daemon.body.warn]
+[if:SASLAUTHD_AUTO_CONFIGURE!=true]
+op = message
+level = warn
+text = SASLAUTHD_AUTO_CONFIGURE is disabled, skipping automatic configuration for saslauthd - ensure configuration is mounted at ${SASLAUTHD_CONFIG_PATH%/}/${SASLAUTHD_SLAPD_CONFIG_FILE}
+
+[func.saslauthd_configure_pam]
+
+[func.saslauthd_configure_pam.body.write]
+[if:SASLAUTHD_PAM_AUTO_CONFIGURE=true]
+op = write_file
+file = ${SASLAUTHD_PAM_CONFIG_PATH%/}/${SASLAUTHD_SLAPD_PAM_FILE}
+owner = root:root
+mode = 0644
+text = auth ${SASLAUTHD_PAM_LDAP_AUTH_ENTRY}
+text = account ${SASLAUTHD_PAM_LDAP_ACCOUNT_ENTRY}
+on-fail = warn
+
+[func.saslauthd_configure_pam.body.warn]
+[if:SASLAUTHD_PAM_AUTO_CONFIGURE!=true]
+op = message
+level = warn
+text = SASLAUTHD_PAM_AUTO_CONFIGURE is disabled, skipping PAM configuration for saslauthd - ensure PAM configuration is mounted at ${SASLAUTHD_PAM_CONFIG_PATH%/}/${SASLAUTHD_SLAPD_PAM_FILE}

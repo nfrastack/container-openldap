@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: © 2026 Nfrastack <code@nfrastack.com>
+#
+# SPDX-License-Identifier: MIT
+
+[service]
+manifest_version = 1
+command = slapd
+args = @/container/state/nfx/slapd.args
+user = root
+name = slapd
+version_from = exec:slapd -V
+version_match = ([0-9]+\.[0-9]+\.[0-9]+)
+
+[restart]
+restarts = 0
+forever = true
+fatal-exits =
+on-fatal-message = OpenLDAP stopped unexpectedly
+
+[log]
+type = ${LOG_TYPE,,}
+path = ${LOG_PATH%/}/${LOG_FILE}
+prefix = [slapd]
