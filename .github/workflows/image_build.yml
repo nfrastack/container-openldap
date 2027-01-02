@@ -27,7 +27,7 @@ jobs:
       latest: ${{ matrix.latest }}
       distro_latest: ${{ matrix.distro_latest }}
       platforms: ${{ matrix.arch }}
-      harden: "true"
+      harden: "both"
       push_dockerhub: ${{ matrix.push_dockerhub || true }}
       push_ghcr: ${{ matrix.push_ghcr || true }}
       base_image_version: ${{ matrix.base_image_version || '' }}
